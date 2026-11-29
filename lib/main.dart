@@ -8,13 +8,18 @@ void main() async {
   final database = AppDatabase();
   final repository = DeviceRepository(database);
 
-  runApp(MyApp(repository: repository));
+  runApp(MyApp(repository: repository, database: database));
 }
 
 class MyApp extends StatelessWidget {
   final DeviceRepository repository;
+  final AppDatabase database;
 
-  const MyApp({super.key, required this.repository});
+  const MyApp({
+    super.key, 
+    required this.repository,
+    required this.database,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +29,10 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: HomeScreen(repository: repository),
+      home: HomeScreen(
+        repository: repository, 
+        database: database,
+      ),
     );
   }
 }

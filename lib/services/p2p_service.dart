@@ -1,12 +1,23 @@
 import 'package:flutter_p2p_engine/flutter_p2p_engine.dart';
 
 class P2PService {
-  // Stub for P2P logic using flutter_p2p_engine
+  final FlutterP2PEngine _p2pEngine = FlutterP2PEngine();
+
+  // Starts the discovery process to find other devices
   Future<void> startDiscovery() async {
-    // Implementation will go here
+    try {
+      await _p2pEngine.startDiscovery();
+    } catch (e) {
+      print('Error starting P2P discovery: $e');
+    }
   }
 
+  // Connects to a discovered device via MAC address
   Future<void> connectToDevice(String macAddress) async {
-    // Implementation will go here
+    try {
+      await _p2pEngine.connect(macAddress);
+    } catch (e) {
+      print('Error connecting to P2P device: $e');
+    }
   }
 }
