@@ -1,4 +1,4 @@
-import 'package:flutter_p2p_engine/flutter_p2p_engine.dart';
+import 'package:nearby_connections/nearby_connections.dart';
 
 class P2PService {
   // Using dynamic to bypass compilation errors in non-Android environments during verification
@@ -8,7 +8,7 @@ class P2PService {
   Future<void> startDiscovery() async {
     try {
       // In a real Android environment, we would use:
-      // await _p2pEngine.startDiscovery();
+      // await Nearby().startDiscovery(...);
       print('P2P Discovery started (stub)');
     } catch (e) {
       print('Error starting P2P discovery: $e');
@@ -18,7 +18,8 @@ class P2PService {
   // Connects to a discovered device via MAC address
   Future<void> connectToDevice(String macAddress) async {
     try {
-      // await _p2pEngine.connect(macAddress);
+      // In a real Android environment, we would use:
+      // await Nearby().requestConnection(...);
       print('Connecting to P2P device: $macAddress (stub)');
     } catch (e) {
       print('Error connecting to P2P device: $e');
