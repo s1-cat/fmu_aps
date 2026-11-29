@@ -1,5 +1,5 @@
 import 'package:drift/drift.dart';
-import '../../core/database.dart';
+import '../../../core/database.dart';
 import '../domain/device_model.dart';
 
 class DeviceRepository {

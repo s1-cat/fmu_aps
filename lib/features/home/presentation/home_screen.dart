@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../../core/database.dart';
-import '../../services/bluetooth_service.dart';
-import '../../services/p2p_service.dart';
-import '../../services/wifi_service.dart';
+import '../../../core/database.dart';
+import '../../../services/bluetooth_service.dart';
+import '../../../services/p2p_service.dart';
+import '../../../services/wifi_service.dart';
 import '../data/device_repository.dart';
 import '../domain/device_model.dart';
 
@@ -68,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final first = bluetoothDevices.first;
       final newDevice = DeviceModel(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
-        name: first.name,
+        name: first.name ?? 'Unknown Device',
         macAddress: first.address,
         ipAddress: 'N/A',
         timestamp: DateTime.now(),

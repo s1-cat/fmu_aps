@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.fmu.aps.fmu_aps"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
