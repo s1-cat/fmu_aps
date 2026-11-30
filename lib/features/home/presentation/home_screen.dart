@@ -26,11 +26,18 @@ class _HomeScreenState extends State<HomeScreen> {
   final WifiService _wifiService = WifiService();
   final BluetoothService _bluetoothService = BluetoothService();
   final P2PService _p2pService = P2PService();
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _loadDevices();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadDevices() async {
@@ -40,8 +47,37 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  Future<void> _handleSearch() async {
+    final query = _searchController.text.trim();
+    if (query.isEmpty) return;
+
+    // 1. Search in local repository
+    final localDevice = await widget.repository.getDeviceByMac(query);
+    if (!mounted) return;
+    if (localDevice != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Found locally: ${localDevice.name} (${localDevice.macAddress})')),
+      );
+      return;
+    }
+
+    // 2. Search in P2P network
+    final foundInP2P = await _p2pService.searchForMac(query);
+    if (!mounted) return;
+    if (foundInP2P) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Found in P2P network!')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Device not found locally or in P2P.')),
+      );
+    }
+  }
+
   Future<void> _handleWifiScan() async {
     final mac = await _wifiService.getMacAddress();
+    if (!mounted) return;
     if (mac != null) {
       final newDevice = DeviceModel(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -51,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
         timestamp: DateTime.now(),
       );
       await widget.repository.insertDevice(newDevice);
+      if (!mounted) return;
       _loadDevices();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Wi-Fi Device scanned and saved')),
@@ -64,6 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _handleBluetoothScan() async {
     final bluetoothDevices = await _bluetoothService.scanDevices();
+    if (!mounted) return;
     if (bluetoothDevices.isNotEmpty) {
       final first = bluetoothDevices.first;
       final newDevice = DeviceModel(
@@ -74,6 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
         timestamp: DateTime.now(),
       );
       await widget.repository.insertDevice(newDevice);
+      if (!mounted) return;
       _loadDevices();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Saved ${first.name}')),
@@ -87,6 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _handleP2PDiscovery() async {
     await _p2pService.startDiscovery();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('P2P Discovery started')),
     );
@@ -104,20 +144,41 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: devices.isEmpty
-          ? const Center(child: Text('No devices scanned yet.'))
-          : ListView.builder(
-              itemCount: devices.length,
-              itemBuilder: (context, index) {
-                final device = devices[index];
-                return ListTile(
-                  leading: const Icon(Icons.devices),
-                  title: Text(device.name),
-                  subtitle: Text('${device.macAddress} • ${device.ipAddress}'),
-                  trailing: Text(DateFormat('HH:mm').format(device.timestamp)),
-                );
-              },
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Search by MAC address...',
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.search),
+                  onPressed: _handleSearch,
+                ),
+                border: const OutlineInputBorder(),
+              ),
+              onSubmitted: (_) => _handleSearch(),
             ),
+          ),
+          Expanded(
+            child: devices.isEmpty
+                ? const Center(child: Text('No devices scanned yet.'))
+                : ListView.builder(
+                    itemCount: devices.length,
+                    itemBuilder: (context, index) {
+                      final device = devices[index];
+                      return ListTile(
+                        leading: const Icon(Icons.devices),
+                        title: Text(device.name),
+                        subtitle: Text('${device.macAddress} • ${device.ipAddress}'),
+                        trailing: Text(DateFormat('HH:mm').format(device.timestamp)),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
       bottomNavigationBar: BottomAppBar(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,

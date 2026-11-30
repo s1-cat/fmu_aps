@@ -8,21 +8,37 @@ class P2PService {
   Future<void> startDiscovery() async {
     try {
       // In a real Android environment, we would use:
-      // await Nearby().startDiscovery(...);
+      // await Nearby().startDiscovery(strategy: Strategy.P2P_CLUSTER, ...);
       print('P2P Discovery started (stub)');
     } catch (e) {
       print('Error starting P2P discovery: $e');
     }
   }
 
-  // Connects to a discovered device via MAC address
-  Future<void> connectToDevice(String macAddress) async {
+  // Connects to a discovered device via endpoint ID (or MAC as a proxy in this stub)
+  Future<bool> connectToDevice(String endpointId) async {
     try {
       // In a real Android environment, we would use:
-      // await Nearby().requestConnection(...);
-      print('Connecting to P2P device: $macAddress (stub)');
+      // await Nearby().requestConnection(endpointId, ...);
+      print('Connecting to P2P endpoint: $endpointId (stub)');
+      return true;
     } catch (e) {
       print('Error connecting to P2P device: $e');
+      return false;
     }
+  }
+
+  // Searches for a device that matches a given MAC address in the P2P network
+  Future<bool> searchForMac(String targetMac) async {
+    print('Searching for MAC: $targetMac via P2P...');
+    // Simulation of the discovery process
+    await Future.delayed(const Duration(seconds: 2));
+    
+    // In a real implementation, you would:
+    // 1. Start discovery
+    // 2. In the onEndpointFound callback, check if the endpoint's metadata/name matches the MAC
+    // 3. Return true if found.
+    
+    return false; // Defaulting to false for simulation
   }
 }

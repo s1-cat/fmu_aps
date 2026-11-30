@@ -32,4 +32,17 @@ class DeviceRepository {
       );
     }).toList();
   }
+
+  Future<DeviceModel?> getDeviceByMac(String mac) async {
+    final query = database.select(database.devices)..where((t) => t.macAddress.equals(mac));
+    final row = await query.getSingleOrNull();
+    if (row == null) return null;
+    return DeviceModel(
+      id: row.id,
+      name: row.name,
+      macAddress: row.macAddress,
+      ipAddress: row.ipAddress,
+      timestamp: row.timestamp,
+    );
+  }
 }
