@@ -19,26 +19,75 @@ class _P2PConnectionScreenState extends State<P2PConnectionScreen> {
   String _localIp = 'Loading...';
   bool _isSearching = false;
 
+  // List of discovered endpoints
+  final List<Map<String, String>> _discoveredEndpoints = [];
+
   @override
   void initState() {
     super.initState();
     _loadLocalIp();
+    _setupP2PCallbacks();
+  }
+
+  void _setupP2PCallbacks() {
+    widget.p2pService.onEndpointFound = (id, name) {
+      if (mounted) {
+        setState(() {
+          // Prevent duplicates
+          if (!_discoveredEndpoints.any((e) => e['id'] == id)) {
+            _discoveredEndpoints.add({'id': id, 'name': name});
+          }
+        });
+      }
+    };
+
+    widget.p2pService.onConnectionSuccessful = (id) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Successfully connected to $id')),
+        );
+      }
+    };
+
+    widget.p2pService.onConnectionFailed = (id, error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Connection to $id failed: $error')),
+        );
+      }
+    };
+  }
+
+  @override
+  void dispose() {
+    _ipController.dispose();
+    _portController.dispose();
+    // Clean up callbacks to avoid leaks
+    widget.p2pService.onEndpointFound = null;
+    widget.p2pService.onConnectionSuccessful = null;
+    widget.p2pService.onConnectionFailed = null;
+    super.dispose();
   }
 
   Future<void> _loadLocalIp() async {
     final ip = await widget.p2pService.getLocalIp();
-    setState(() {
-      _localIp = ip;
-    });
+    if (mounted) {
+      setState(() {
+        _localIp = ip;
+      });
+    }
   }
 
   Future<void> _handleAutoDiscovery() async {
-    setState(() => _isSearching = true);
+    setState(() {
+      _isSearching = true;
+      _discoveredEndpoints.clear();
+    });
     await widget.p2pService.startDiscovery();
-    // Simulation delay
+    // Simulation delay for the UI experience
     await Future.delayed(const Duration(seconds: 2));
-    setState(() => _isSearching = false);
     if (mounted) {
+      setState(() => _isSearching = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Discovery process finished (Check nearby devices)')),
       );
@@ -111,6 +160,31 @@ class _P2PConnectionScreenState extends State<P2PConnectionScreen> {
                   : const Icon(Icons.router),
               label: Text(_isSearching ? 'Searching...' : 'Start Auto-Discovery'),
             ),
+
+            // Discovered Endpoints List
+            if (_discoveredEndpoints.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              const Text('Nearby Devices:',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _discoveredEndpoints.length,
+                itemBuilder: (context, index) {
+                  final endpoint = _discoveredEndpoints[index];
+                  return ListTile(
+                    leading: const Icon(Icons.devices),
+                    title: Text(endpoint['name'] ?? 'Unknown'),
+                    subtitle: Text(endpoint['id'] ?? ''),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.link),
+                      onPressed: () => widget.p2pService.connectToDevice(endpoint['id']!),
+                    ),
+                  );
+                },
+              ),
+            ],
+
             const Divider(height: 40),
 
             // Section 2: Direct IP/Port Connection
