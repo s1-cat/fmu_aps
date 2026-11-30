@@ -6,7 +6,7 @@ import '../../../services/p2p_service.dart';
 import '../../../services/wifi_service.dart';
 import '../data/device_repository.dart';
 import '../domain/device_model.dart';
-import 'p2p_connection_screen.dart';
+import 'wifi_scan_loading_dialog.dart';
 
 class HomeScreen extends StatefulWidget {
   final DeviceRepository repository;
@@ -38,6 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _wifiService.dispose();
     super.dispose();
   }
 
@@ -53,7 +54,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final query = _searchController.text.trim();
     if (query.isEmpty) return;
 
-    // 1. Search in local repository
     final localDevice = await widget.repository.getDeviceByMac(query);
     if (!mounted) return;
     if (localDevice != null) {
@@ -63,7 +63,6 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    // 2. Search in P2P network
     final foundInP2P = await _p2pService.searchForMac(query);
     if (!mounted) return;
     if (foundInP2P) {
@@ -78,25 +77,38 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _handleWifiScan() async {
-    final mac = await _wifiService.getMacAddress();
-    if (!mounted) return;
-    if (mac != null) {
-      final newDevice = DeviceModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        name: 'Wi-Fi Device',
-        macAddress: mac,
-        ipAddress: 'Unknown',
-        timestamp: DateTime.now(),
-      );
-      await widget.repository.insertDevice(newDevice);
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => WifiScanLoadingDialog(
+        progressStream: _wifiService.progressStream,
+      ),
+    );
+
+    try {
+      final foundDevices = await _wifiService.scanNetwork();
+      
       if (!mounted) return;
-      _loadDevices();
+      Navigator.of(context).pop();
+
+      if (foundDevices.isNotEmpty) {
+        for (var device in foundDevices) {
+          await widget.repository.insertDevice(device);
+        }
+        await _loadDevices();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Found and saved ${foundDevices.length} devices')),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No devices found on this Wi-Fi network.')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Wi-Fi Device scanned and saved')),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to get MAC address')),
+        SnackBar(content: Text('Scan failed: $e')),
       );
     }
   }
@@ -127,7 +139,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _handleSearchByRegion() async {
-    // For simulation, we use a fixed location
     const double lat = -23.5505; 
     const double lon = -46.6333;
     const double radius = 5.0;
