@@ -66,4 +66,20 @@ class P2PService {
       return 'Error: $e';
     }
   }
+
+  // NEW: Searches for devices in a specific geographic region (Simulated)
+  Future<List<Map<String, dynamic>>> searchByRegion(double lat, double lon, double radiusKm) async {
+    print('Searching for devices in region: $lat, $lon within $radiusKm km (stub)...');
+    await Future.delayed(const Duration(seconds: 3));
+    
+    // Simulating finding one device in the region
+    return [
+      {
+        'name': 'Nearby Device',
+        'mac': '00:1A:2B:3C:4D:5E',
+        'lat': lat + 0.001,
+        'lon': lon + 0.001,
+      }
+    ];
+  }
 }

@@ -52,6 +52,28 @@ class $DevicesTable extends Devices with TableInfo<$DevicesTable, Device> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _timestampMeta = const VerificationMeta(
     'timestamp',
   );
@@ -69,6 +91,8 @@ class $DevicesTable extends Devices with TableInfo<$DevicesTable, Device> {
     name,
     macAddress,
     ipAddress,
+    latitude,
+    longitude,
     timestamp,
   ];
   @override
@@ -110,6 +134,18 @@ class $DevicesTable extends Devices with TableInfo<$DevicesTable, Device> {
         ipAddress.isAcceptableOrUnknown(data['ip_address']!, _ipAddressMeta),
       );
     }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
+    }
     if (data.containsKey('timestamp')) {
       context.handle(
         _timestampMeta,
@@ -143,6 +179,14 @@ class $DevicesTable extends Devices with TableInfo<$DevicesTable, Device> {
         DriftSqlType.string,
         data['${effectivePrefix}ip_address'],
       ),
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      ),
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      ),
       timestamp: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}timestamp'],
@@ -161,12 +205,16 @@ class Device extends DataClass implements Insertable<Device> {
   final String name;
   final String macAddress;
   final String? ipAddress;
+  final double? latitude;
+  final double? longitude;
   final DateTime timestamp;
   const Device({
     required this.id,
     required this.name,
     required this.macAddress,
     this.ipAddress,
+    this.latitude,
+    this.longitude,
     required this.timestamp,
   });
   @override
@@ -177,6 +225,12 @@ class Device extends DataClass implements Insertable<Device> {
     map['mac_address'] = Variable<String>(macAddress);
     if (!nullToAbsent || ipAddress != null) {
       map['ip_address'] = Variable<String>(ipAddress);
+    }
+    if (!nullToAbsent || latitude != null) {
+      map['latitude'] = Variable<double>(latitude);
+    }
+    if (!nullToAbsent || longitude != null) {
+      map['longitude'] = Variable<double>(longitude);
     }
     map['timestamp'] = Variable<DateTime>(timestamp);
     return map;
@@ -190,6 +244,12 @@ class Device extends DataClass implements Insertable<Device> {
       ipAddress: ipAddress == null && nullToAbsent
           ? const Value.absent()
           : Value(ipAddress),
+      latitude: latitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latitude),
+      longitude: longitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(longitude),
       timestamp: Value(timestamp),
     );
   }
@@ -204,6 +264,8 @@ class Device extends DataClass implements Insertable<Device> {
       name: serializer.fromJson<String>(json['name']),
       macAddress: serializer.fromJson<String>(json['macAddress']),
       ipAddress: serializer.fromJson<String?>(json['ipAddress']),
+      latitude: serializer.fromJson<double?>(json['latitude']),
+      longitude: serializer.fromJson<double?>(json['longitude']),
       timestamp: serializer.fromJson<DateTime>(json['timestamp']),
     );
   }
@@ -215,6 +277,8 @@ class Device extends DataClass implements Insertable<Device> {
       'name': serializer.toJson<String>(name),
       'macAddress': serializer.toJson<String>(macAddress),
       'ipAddress': serializer.toJson<String?>(ipAddress),
+      'latitude': serializer.toJson<double?>(latitude),
+      'longitude': serializer.toJson<double?>(longitude),
       'timestamp': serializer.toJson<DateTime>(timestamp),
     };
   }
@@ -224,12 +288,16 @@ class Device extends DataClass implements Insertable<Device> {
     String? name,
     String? macAddress,
     Value<String?> ipAddress = const Value.absent(),
+    Value<double?> latitude = const Value.absent(),
+    Value<double?> longitude = const Value.absent(),
     DateTime? timestamp,
   }) => Device(
     id: id ?? this.id,
     name: name ?? this.name,
     macAddress: macAddress ?? this.macAddress,
     ipAddress: ipAddress.present ? ipAddress.value : this.ipAddress,
+    latitude: latitude.present ? latitude.value : this.latitude,
+    longitude: longitude.present ? longitude.value : this.longitude,
     timestamp: timestamp ?? this.timestamp,
   );
   Device copyWithCompanion(DevicesCompanion data) {
@@ -240,6 +308,8 @@ class Device extends DataClass implements Insertable<Device> {
           ? data.macAddress.value
           : this.macAddress,
       ipAddress: data.ipAddress.present ? data.ipAddress.value : this.ipAddress,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
       timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
     );
   }
@@ -251,13 +321,23 @@ class Device extends DataClass implements Insertable<Device> {
           ..write('name: $name, ')
           ..write('macAddress: $macAddress, ')
           ..write('ipAddress: $ipAddress, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('timestamp: $timestamp')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, macAddress, ipAddress, timestamp);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    macAddress,
+    ipAddress,
+    latitude,
+    longitude,
+    timestamp,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -266,6 +346,8 @@ class Device extends DataClass implements Insertable<Device> {
           other.name == this.name &&
           other.macAddress == this.macAddress &&
           other.ipAddress == this.ipAddress &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
           other.timestamp == this.timestamp);
 }
 
@@ -274,6 +356,8 @@ class DevicesCompanion extends UpdateCompanion<Device> {
   final Value<String> name;
   final Value<String> macAddress;
   final Value<String?> ipAddress;
+  final Value<double?> latitude;
+  final Value<double?> longitude;
   final Value<DateTime> timestamp;
   final Value<int> rowid;
   const DevicesCompanion({
@@ -281,6 +365,8 @@ class DevicesCompanion extends UpdateCompanion<Device> {
     this.name = const Value.absent(),
     this.macAddress = const Value.absent(),
     this.ipAddress = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     this.timestamp = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -289,6 +375,8 @@ class DevicesCompanion extends UpdateCompanion<Device> {
     required String name,
     required String macAddress,
     this.ipAddress = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     required DateTime timestamp,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -300,6 +388,8 @@ class DevicesCompanion extends UpdateCompanion<Device> {
     Expression<String>? name,
     Expression<String>? macAddress,
     Expression<String>? ipAddress,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
     Expression<DateTime>? timestamp,
     Expression<int>? rowid,
   }) {
@@ -308,6 +398,8 @@ class DevicesCompanion extends UpdateCompanion<Device> {
       if (name != null) 'name': name,
       if (macAddress != null) 'mac_address': macAddress,
       if (ipAddress != null) 'ip_address': ipAddress,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
       if (timestamp != null) 'timestamp': timestamp,
       if (rowid != null) 'rowid': rowid,
     });
@@ -318,6 +410,8 @@ class DevicesCompanion extends UpdateCompanion<Device> {
     Value<String>? name,
     Value<String>? macAddress,
     Value<String?>? ipAddress,
+    Value<double?>? latitude,
+    Value<double?>? longitude,
     Value<DateTime>? timestamp,
     Value<int>? rowid,
   }) {
@@ -326,6 +420,8 @@ class DevicesCompanion extends UpdateCompanion<Device> {
       name: name ?? this.name,
       macAddress: macAddress ?? this.macAddress,
       ipAddress: ipAddress ?? this.ipAddress,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
       timestamp: timestamp ?? this.timestamp,
       rowid: rowid ?? this.rowid,
     );
@@ -346,6 +442,12 @@ class DevicesCompanion extends UpdateCompanion<Device> {
     if (ipAddress.present) {
       map['ip_address'] = Variable<String>(ipAddress.value);
     }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
     if (timestamp.present) {
       map['timestamp'] = Variable<DateTime>(timestamp.value);
     }
@@ -362,6 +464,8 @@ class DevicesCompanion extends UpdateCompanion<Device> {
           ..write('name: $name, ')
           ..write('macAddress: $macAddress, ')
           ..write('ipAddress: $ipAddress, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('timestamp: $timestamp, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -385,6 +489,8 @@ typedef $$DevicesTableCreateCompanionBuilder = DevicesCompanion Function({
   required String name,
   required String macAddress,
   Value<String?> ipAddress,
+  Value<double?> latitude,
+  Value<double?> longitude,
   required DateTime timestamp,
   Value<int> rowid,
 });
@@ -393,6 +499,8 @@ typedef $$DevicesTableUpdateCompanionBuilder = DevicesCompanion Function({
   Value<String> name,
   Value<String> macAddress,
   Value<String?> ipAddress,
+  Value<double?> latitude,
+  Value<double?> longitude,
   Value<DateTime> timestamp,
   Value<int> rowid,
 });
@@ -423,6 +531,16 @@ class $$DevicesTableFilterComposer
 
   ColumnFilters<String> get ipAddress => $composableBuilder(
     column: $table.ipAddress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -461,6 +579,16 @@ class $$DevicesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get timestamp => $composableBuilder(
     column: $table.timestamp,
     builder: (column) => ColumnOrderings(column),
@@ -489,6 +617,12 @@ class $$DevicesTableAnnotationComposer
 
   GeneratedColumn<String> get ipAddress =>
       $composableBuilder(column: $table.ipAddress, builder: (column) => column);
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
 
   GeneratedColumn<DateTime> get timestamp =>
       $composableBuilder(column: $table.timestamp, builder: (column) => column);
@@ -526,6 +660,8 @@ class $$DevicesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> macAddress = const Value.absent(),
                 Value<String?> ipAddress = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
                 Value<DateTime> timestamp = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DevicesCompanion(
@@ -533,6 +669,8 @@ class $$DevicesTableTableManager
                 name: name,
                 macAddress: macAddress,
                 ipAddress: ipAddress,
+                latitude: latitude,
+                longitude: longitude,
                 timestamp: timestamp,
                 rowid: rowid,
               ),
@@ -542,6 +680,8 @@ class $$DevicesTableTableManager
                 required String name,
                 required String macAddress,
                 Value<String?> ipAddress = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
                 required DateTime timestamp,
                 Value<int> rowid = const Value.absent(),
               }) => DevicesCompanion.insert(
@@ -549,6 +689,8 @@ class $$DevicesTableTableManager
                 name: name,
                 macAddress: macAddress,
                 ipAddress: ipAddress,
+                latitude: latitude,
+                longitude: longitude,
                 timestamp: timestamp,
                 rowid: rowid,
               ),

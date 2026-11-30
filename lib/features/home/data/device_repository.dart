@@ -14,6 +14,8 @@ class DeviceRepository {
         name: Value(device.name),
         macAddress: Value(device.macAddress),
         ipAddress: Value(device.ipAddress),
+        latitude: Value(device.latitude),
+        longitude: Value(device.longitude),
         timestamp: Value(device.timestamp),
       ),
       mode: InsertMode.insertOrReplace,
@@ -28,6 +30,8 @@ class DeviceRepository {
         name: row.name,
         macAddress: row.macAddress,
         ipAddress: row.ipAddress,
+        latitude: row.latitude,
+        longitude: row.longitude,
         timestamp: row.timestamp,
       );
     }).toList();

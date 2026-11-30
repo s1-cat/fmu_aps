@@ -43,6 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadDevices() async {
     final fetchedDevices = await widget.repository.getAllDevices();
+    if (!mounted) return;
     setState(() {
       devices = fetchedDevices;
     });
@@ -125,12 +126,41 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _handleP2PDiscovery() async {
-    await _p2pService.startDiscovery();
-    if (!mounted) return;
+  Future<void> _handleSearchByRegion() async {
+    // For simulation, we use a fixed location
+    const double lat = -23.5505; 
+    const double lon = -46.6333;
+    const double radius = 5.0;
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('P2P Discovery started')),
+      const SnackBar(content: Text('Searching in region...')),
     );
+
+    final foundDevices = await _p2pService.searchByRegion(lat, lon, radius);
+    
+    if (!mounted) return;
+    if (foundDevices.isNotEmpty) {
+      for (var data in foundDevices) {
+        final newDevice = DeviceModel(
+          id: DateTime.now().millisecondsSinceEpoch.toString() + data['mac'],
+          name: data['name'],
+          macAddress: data['mac'],
+          ipAddress: 'Unknown',
+          latitude: data['lat'],
+          longitude: data['lon'],
+          timestamp: DateTime.now(),
+        );
+        await widget.repository.insertDevice(newDevice);
+      }
+      _loadDevices();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Found ${foundDevices.length} devices in region')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No devices found in this region.')),
+      );
+    }
   }
 
   @override
@@ -172,7 +202,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       return ListTile(
                         leading: const Icon(Icons.devices),
                         title: Text(device.name),
-                        subtitle: Text('${device.macAddress} • ${device.ipAddress}'),
+                        subtitle: Text(
+                          '${device.macAddress} • ${device.ipAddress}\n${device.latitude != null ? "Loc: ${device.latitude}, ${device.longitude}" : ""}',
+                        ),
                         trailing: Text(DateFormat('HH:mm').format(device.timestamp)),
                       );
                     },
@@ -206,8 +238,18 @@ class _HomeScreenState extends State<HomeScreen> {
               },
               tooltip: 'P2P Discovery',
             ),
+            IconButton(
+              icon: const Icon(Icons.location_searching),
+              onPressed: _handleSearchByRegion,
+              tooltip: 'Search by Region',
+            ),
           ],
         ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _handleSearch,
+        tooltip: 'Search by MAC',
+        child: const Icon(Icons.search),
       ),
     );
   }

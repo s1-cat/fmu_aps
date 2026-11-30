@@ -11,6 +11,8 @@ class Devices extends Table {
   TextColumn get name => text().withLength(min: 1, max: 50)();
   TextColumn get macAddress => text()();
   TextColumn get ipAddress => text().nullable()();
+  RealColumn get latitude => real().nullable()();
+  RealColumn get longitude => real().nullable()();
   DateTimeColumn get timestamp => dateTime()();
 
   @override
@@ -22,7 +24,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 }
 
 LazyDatabase _openConnection() {
