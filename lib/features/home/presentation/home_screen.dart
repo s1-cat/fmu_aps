@@ -6,6 +6,7 @@ import '../../../services/p2p_service.dart';
 import '../../../services/wifi_service.dart';
 import '../data/device_repository.dart';
 import '../domain/device_model.dart';
+import 'p2p_connection_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final DeviceRepository repository;
@@ -195,7 +196,14 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             IconButton(
               icon: const Icon(Icons.router),
-              onPressed: _handleP2PDiscovery,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => P2PConnectionScreen(p2pService: _p2pService),
+                  ),
+                );
+              },
               tooltip: 'P2P Discovery',
             ),
           ],

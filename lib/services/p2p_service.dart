@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:nearby_connections/nearby_connections.dart';
 
 class P2PService {
@@ -40,5 +41,29 @@ class P2PService {
     // 3. Return true if found.
     
     return false; // Defaulting to false for simulation
+  }
+
+  // NEW: Connect via IP and Port (Simulated)
+  Future<bool> connectViaIpPort(String ip, int port) async {
+    print('Attempting connection to $ip:$port (stub)...');
+    await Future.delayed(const Duration(seconds: 2));
+    // In a real app, this would likely use a Socket connection or a specific P2P implementation
+    return true; 
+  }
+
+  // NEW: Get local IP address
+  Future<String> getLocalIp() async {
+    try {
+      for (var interface in await NetworkInterface.list()) {
+        for (var addr in interface.addresses) {
+          if (addr.type == InternetAddressType.IPv4 && !addr.isLoopback) {
+            return addr.address;
+          }
+        }
+      }
+      return 'Not found';
+    } catch (e) {
+      return 'Error: $e';
+    }
   }
 }
