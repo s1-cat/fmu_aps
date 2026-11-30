@@ -227,12 +227,12 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           Positioned(
-            bottom: 10,
-            right: 10,
+            top: 10,
+            left: 10,
             child: Opacity(
               opacity: 0.5,
               child: Text(
-                'v0.8',
+                'v0.10',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
