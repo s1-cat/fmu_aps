@@ -7,6 +7,7 @@ import '../../../services/wifi_service.dart';
 import '../data/device_repository.dart';
 import '../domain/device_model.dart';
 import 'wifi_scan_loading_dialog.dart';
+import 'p2p_connection_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final DeviceRepository repository;
@@ -186,40 +187,55 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: Stack(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Search by MAC address...',
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.search),
-                  onPressed: _handleSearch,
-                ),
-                border: const OutlineInputBorder(),
-              ),
-              onSubmitted: (_) => _handleSearch(),
-            ),
-          ),
-          Expanded(
-            child: devices.isEmpty
-                ? const Center(child: Text('No devices scanned yet.'))
-                : ListView.builder(
-                    itemCount: devices.length,
-                    itemBuilder: (context, index) {
-                      final device = devices[index];
-                      return ListTile(
-                        leading: const Icon(Icons.devices),
-                        title: Text(device.name),
-                        subtitle: Text(
-                          '${device.macAddress} • ${device.ipAddress}\n${device.latitude != null ? "Loc: ${device.latitude}, ${device.longitude}" : ""}',
-                        ),
-                        trailing: Text(DateFormat('HH:mm').format(device.timestamp)),
-                      );
-                    },
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    hintText: 'Search by MAC address...',
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.search),
+                      onPressed: _handleSearch,
+                    ),
+                    border: const OutlineInputBorder(),
                   ),
+                  onSubmitted: (_) => _handleSearch(),
+                ),
+              ),
+              Expanded(
+                child: devices.isEmpty
+                    ? const Center(child: Text('No devices scanned yet.'))
+                    : ListView.builder(
+                        itemCount: devices.length,
+                        itemBuilder: (context, index) {
+                          final device = devices[index];
+                          return ListTile(
+                            leading: const Icon(Icons.devices),
+                            title: Text(device.name),
+                            subtitle: Text(
+                              '${device.macAddress} • ${device.ipAddress}\n${device.latitude != null ? "Loc: ${device.latitude}, ${device.longitude}" : ""}',
+                            ),
+                            trailing: Text(DateFormat('HH:mm').format(device.timestamp)),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+          Positioned(
+            bottom: 10,
+            right: 10,
+            child: Opacity(
+              opacity: 0.5,
+              child: Text(
+                'v0.8',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           ),
         ],
       ),
