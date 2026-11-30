@@ -46,6 +46,8 @@ class DeviceRepository {
       name: row.name,
       macAddress: row.macAddress,
       ipAddress: row.ipAddress,
+      latitude: row.latitude,
+      longitude: row.longitude,
       timestamp: row.timestamp,
     );
   }
